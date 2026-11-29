@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Погода V3</title>
+  <link rel="apple-touch-icon" href="icon-512.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #283548;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #334155;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-text: #fbbf24;
+      --warn-border: rgba(245, 158, 11, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      min-height: 100vh;
+      padding: 12px 14px 28px;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Верхняя панель */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 7px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .version-tag {
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    /* Выбор часового пояса */
+    .tz-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tz-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .tz-select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      max-width: 100%;
+    }
+
+    /* Живые часы */
+    .clocks-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+
+    .clock-pill {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-size: 11.5px;
+      color: var(--text);
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .clock-pill strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Офлайн плашка */
+    .offline-banner {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 14px;
+      text-align: center;
+      display: none;
+    }
+
+    /* Карточки */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    /* Текущая погода */
+    .current-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .city-name {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .city-region {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.saved {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .temp-main-block {
+      margin-bottom: 16px;
+    }
+
+    .temp-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .weather-emoji-lg {
+      font-size: 52px;
+      line-height: 1;
+    }
+
+    .temp-value-lg {
+      font-size: 52px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .weather-desc-block {
+      margin-top: 8px;
+      text-align: left;
+    }
+
+    .weather-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .feels-like {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Сетка деталей 2x2 + Солнце */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .detail-tile {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .detail-tile.full-width {
+      grid-column: span 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .detail-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .detail-value {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .detail-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sun-times {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    /* Заголовки секций */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    /* Погода на 24 часа */
+    .hourly-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .hourly-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+
+    .hourly-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    .hour-card {
+      flex: 0 0 118px;
+      width: 118px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hour-times {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin-bottom: 6px;
+      width: 100%;
+    }
+
+    .hour-times .primary-t {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .hour-emoji {
+      font-size: 26px;
+      margin: 4px 0;
+    }
+
+    .hour-temp {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hour-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+      word-break: normal;
+      overflow-wrap: break-word;
+      hyphens: none;
+    }
+
+    /* Прогноз на 7 дней */
+    .daily-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .day-date-col {
+      flex: 0 0 88px;
+      text-align: left;
+    }
+
+    .day-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .day-subdate {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .day-cond-col {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      padding-right: 4px;
+    }
+
+    .day-emoji {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .day-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.25;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+
+    .day-temp-col {
+      flex: 0 0 auto;
+      text-align: right;
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .day-temp-col .night {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Вкладка Города и Первый запуск */
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-results, .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .city-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .city-item:hover {
+      background: var(--card-hover);
+    }
+
+    .city-item-info {
+      min-width: 0;
+      padding-right: 10px;
+    }
+
+    .city-item-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .city-item-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .welcome-box {
+      text-align: center;
+      padding: 10px 0 16px;
+    }
+
+    .welcome-box h1 {
+      font-size: 22px;
+      margin-bottom: 6px;
+    }
+
+    .welcome-box p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    /* Подвал */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 16px;
+      line-height: 1.6;
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Верхняя панель -->
+    <div class="top-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="forecast">Прогноз</button>
+        <button class="tab-btn" data-tab="cities">Города</button>
+      </div>
+      <span class="version-tag">V3</span>
+    </div>
+
+    <!-- Выбор основного часового пояса -->
+    <div class="tz-row">
+      <label class="tz-label" for="tz-select">Основной пояс:</label>
+      <select id="tz-select" class="tz-select">
+        <option value="local">Местное время города</option>
+        <option value="Asia/Yekaterinburg">Екатеринбург (UTC+5)</option>
+        <option value="Europe/Kaliningrad">Калининград (UTC+2)</option>
+        <option value="Europe/Moscow">Москва (UTC+3)</option>
+        <option value="Europe/Samara">Самара (UTC+4)</option>
+        <option value="Asia/Omsk">Омск (UTC+6)</option>
+        <option value="Asia/Krasnoyarsk">Красноярск (UTC+7)</option>
+        <option value="Asia/Irkutsk">Иркутск (UTC+8)</option>
+        <option value="Asia/Yakutsk">Якутск (UTC+9)</option>
+        <option value="Asia/Vladivostok">Владивосток (UTC+10)</option>
+        <option value="Asia/Magadan">Магадан (UTC+11)</option>
+        <option value="Asia/Kamchatka">Камчатка (UTC+12)</option>
+      </select>
+    </div>
+
+    <!-- Живые часы -->
+    <div id="clocks-row" class="clocks-row"></div>
+
+    <!-- Плашка офлайн-режима -->
+    <div id="offline-banner" class="offline-banner">
+      Нет сети • показаны сохранённые данные
+    </div>
+
+    <!-- ЭКРАН ПЕРВОГО ЗАПУСКА -->
+    <div id="onboarding-view" class="card hidden">
+      <div class="welcome-box">
+        <h1>Выберите город</h1>
+        <p>Найдите ваш город, чтобы загрузить актуальный прогноз погоды</p>
+      </div>
+      <div class="search-box">
+        <input type="text" id="onboarding-input" class="search-input" placeholder="Введите название города..." autocomplete="off">
+      </div>
+      <div id="onboarding-results" class="search-results"></div>
+    </div>
+
+    <!-- ВКЛАДКА ПРОГНОЗ -->
+    <div id="forecast-view" class="hidden">
+      <!-- Текущая погода -->
+      <div class="card">
+        <div class="current-header">
+          <div>
+            <div id="cur-city" class="city-name">--</div>
+            <div id="cur-region" class="city-region">--</div>
+          </div>
+          <div class="header-actions">
+            <button id="btn-save" class="action-btn">☆ Сохранить</button>
+            <button id="btn-refresh" class="action-btn">Обновить</button>
+          </div>
+        </div>
+
+        <div class="temp-main-block">
+          <div class="temp-row">
+            <span id="cur-emoji" class="weather-emoji-lg">⛅</span>
+            <span id="cur-temp" class="temp-value-lg">--°</span>
+          </div>
+          <div class="weather-desc-block">
+            <div id="cur-desc" class="weather-desc">Загрузка...</div>
+            <div id="cur-feels" class="feels-like">Ощущается как --°</div>
+          </div>
+        </div>
+
+        <div class="details-grid">
+          <div class="detail-tile">
+            <div class="detail-label">Ветер</div>
+            <div id="cur-wind" class="detail-value">-- м/с</div>
+            <div id="cur-wind-dir" class="detail-sub">Направление: --</div>
+          </div>
+          <div class="detail-tile">
+            <div class="detail-label">Влажность</div>
+            <div id="cur-humidity" class="detail-value">--%</div>
+            <div id="cur-humidity-desc" class="detail-sub">--</div>
+          </div>
+          <div class="detail-tile">
+            <div class="detail-label">Давление</div>
+            <div id="cur-pressure" class="detail-value">-- мм</div>
+            <div class="detail-sub">мм рт. ст.</div>
+          </div>
+          <div class="detail-tile">
+            <div class="detail-label">УФ-индекс</div>
+            <div id="cur-uv" class="detail-value">--</div>
+            <div id="cur-uv-desc" class="detail-sub">--</div>
+          </div>
+          <div class="detail-tile full-width">
+            <div>
+              <div class="detail-label">Солнце</div>
+              <div class="detail-sub">Восход / Закат</div>
+            </div>
+            <div class="sun-times">
+              <span id="cur-sunrise">🌅 --:--</span>
+              <span id="cur-sunset">🌇 --:--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Погода на 24 часа -->
+      <div class="card">
+        <div class="section-title">Погода на 24 часа</div>
+        <div id="hourly-list" class="hourly-scroll"></div>
+      </div>
+
+      <!-- Прогноз на 7 дней -->
+      <div class="card">
+        <div class="section-title">Прогноз на 7 дней</div>
+        <div id="daily-list" class="daily-list"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА ГОРОДА -->
+    <div id="cities-view" class="hidden">
+      <div class="card">
+        <div class="section-title">Поиск города</div>
+        <div class="search-box">
+          <input type="text" id="city-search-input" class="search-input" placeholder="Например: Златоуст или Москва..." autocomplete="off">
+        </div>
+        <div id="city-search-results" class="search-results"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Сохранённые города</div>
+        <div id="saved-cities-list" class="saved-list"></div>
+      </div>
+    </div>
+
+    <!-- Подвал -->
+    <div class="footer">
+      <div id="last-updated">Обновлено: --</div>
+      <div>Данные предоставлены <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    const STORAGE_KEYS = {
+      ACTIVE_CITY: 'weather_v3_active_city',
+      SAVED_CITIES: 'weather_v3_saved_cities',
+      PRIMARY_TZ: 'weather_v3_primary_tz',
+      WEATHER_CACHE: 'weather_v3_cache'
+    };
+
+    const TZ_SHORT_LABELS = {
+      'Asia/Yekaterinburg': 'ЕКБ',
+      'Europe/Kaliningrad': 'КЛД',
+      'Europe/Moscow': 'МСК',
+      'Europe/Samara': 'САМ',
+      'Asia/Omsk': 'ОМСК',
+      'Asia/Krasnoyarsk': 'КРС',
+      'Asia/Irkutsk': 'ИРК',
+      'Asia/Yakutsk': 'ЯКТ',
+      'Asia/Vladivostok': 'ВЛД',
+      'Asia/Magadan': 'МАГ',
+      'Asia/Kamchatka': 'КАМ'
+    };
+
+    const WMO_CODES = {
+      0: { text: 'Ясно', emoji: '☀️' },
+      1: { text: 'Преимущественно ясно', emoji: '🌤️' },
+      2: { text: 'Переменная облачность', emoji: '🌥️' },
+      3: { text: 'Пасмурно', emoji: '☁️' },
+      45: { text: 'Туман', emoji: '🌫️' },
+      48: { text: 'Изморозь', emoji: '🌫️' },
+      51: { text: 'Моросящий дождь', emoji: '🌧️' },
+      53: { text: 'Моросящий дождь', emoji: '🌧️' },
+      55: { text: 'Моросящий дождь', emoji: '🌧️' },
+      56: { text: 'Моросящий дождь', emoji: '🌧️' },
+      57: { text: 'Моросящий дождь', emoji: '🌧️' },
+      61: { text: 'Слабый дождь', emoji: '🌧️' },
+      66: { text: 'Слабый дождь', emoji: '🌧️' },
+      63: { text: 'Умеренный дождь', emoji: '🌧️' },
+      65: { text: 'Сильный дождь', emoji: '🌧️' },
+      67: { text: 'Сильный дождь', emoji: '🌧️' },
+      80: { text: 'Слабый ливень', emoji: '🌧️' },
+      81: { text: 'Умеренный ливень', emoji: '🌧️' },
+      82: { text: 'Сильный ливень', emoji: '🌧️' },
+      71: { text: 'Лёгкий снег', emoji: '🌨️' },
+      85: { text: 'Лёгкий снег', emoji: '🌨️' },
+      73: { text: 'Умеренный снег', emoji: '🌨️' },
+      75: { text: 'Сильный снег', emoji: '🌨️' },
+      86: { text: 'Сильный снег', emoji: '🌨️' },
+      77: { text: 'Снегопад', emoji: '🌨️' },
+      95: { text: 'Гроза', emoji: '⛈️' },
+      96: { text: 'Гроза', emoji: '⛈️' },
+      99: { text: 'Гроза', emoji: '⛈️' }
+    };
+
+    function getWmoInfo(code) {
+      return WMO_CODES[code] || { text: 'Неизвестно', emoji: '🌡️' };
+    }
+
+    let state = {
+      activeCity: null,
+      savedCities: [],
+      primaryTz: 'local',
+      weatherCache: {},
+      currentTab: 'forecast',
+      isOfflineData: false
+    };
+
+    function loadState() {
+      try {
+        const savedTz = localStorage.getItem(STORAGE_KEYS.PRIMARY_TZ);
+        if (savedTz) state.primaryTz = savedTz;
+
+        const savedCitiesRaw = localStorage.getItem(STORAGE_KEYS.SAVED_CITIES);
+        if (savedCitiesRaw) state.savedCities = JSON.parse(savedCitiesRaw);
+
+        const activeCityRaw = localStorage.getItem(STORAGE_KEYS.ACTIVE_CITY);
+        if (activeCityRaw) state.activeCity = JSON.parse(activeCityRaw);
+
+        const cacheRaw = localStorage.getItem(STORAGE_KEYS.WEATHER_CACHE);
+        if (cacheRaw) state.weatherCache = JSON.parse(cacheRaw);
+      } catch (e) {
+        console.error('Ошибка чтения localStorage', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRIMARY_TZ, state.primaryTz);
+        localStorage.setItem(STORAGE_KEYS.SAVED_CITIES, JSON.stringify(state.savedCities));
+        if (state.activeCity) {
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_CITY, JSON.stringify(state.activeCity));
+        }
+        localStorage.setItem(STORAGE_KEYS.WEATHER_CACHE, JSON.stringify(state.weatherCache));
+      } catch (e) {
+        console.error('Ошибка записи localStorage', e);
+      }
+    }
+
+    function getCityKey(city) {
+      return `${city.latitude.toFixed(3)}_${city.longitude.toFixed(3)}`;
+    }
+
+    function getPartOfDay(hour) {
+      if (hour >= 0 && hour <= 4) return 'Ночь';
+      if (hour >= 5 && hour <= 11) return 'Утро';
+      if (hour >= 12 && hour <= 16) return 'День';
+      return 'Вечер';
+    }
+
+    function getTimeInZone(date, timeZone) {
+      try {
+        const parts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).formatToParts(date);
+
+        const map = {};
+        parts.forEach(p => map[p.type] = p.value);
+        const h = parseInt(map.hour, 10);
+        const str = `${map.hour}:${map.minute}:${map.second}`;
+        return { str, hour: h, part: getPartOfDay(h) };
+      } catch (e) {
+        const h = date.getHours();
+        const str = date.toTimeString().slice(0, 8);
+        return { str, hour: h, part: getPartOfDay(h) };
+      }
+    }
+
+    function updateClocks() {
+      const clocksRow = document.getElementById('clocks-row');
+      const now = new Date();
+      const cityTz = state.activeCity?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const primaryTz = state.primaryTz === 'local' ? cityTz : state.primaryTz;
+
+      const primaryTime = getTimeInZone(now, primaryTz);
+      const cityTime = getTimeInZone(now, cityTz);
+
+      const isDifferent = state.primaryTz !== 'local' && primaryTime.str !== cityTime.str;
+
+      if (isDifferent) {
+        const pLabel = TZ_SHORT_LABELS[state.primaryTz] || 'Осн.';
+        clocksRow.innerHTML = `
+          <div class="clock-pill"><strong>${pLabel}:</strong> ${primaryTime.str} (${primaryTime.part})</div>
+          <div class="clock-pill"><strong>Местное:</strong> ${cityTime.str} (${cityTime.part})</div>
+        `;
+      } else {
+        const label = state.primaryTz === 'local' ? 'Местное' : (TZ_SHORT_LABELS[state.primaryTz] || 'Время');
+        clocksRow.innerHTML = `
+          <div class="clock-pill"><strong>${label}:</strong> ${cityTime.str} (${cityTime.part})</div>
+        `;
+      }
+    }
+
+    function getWindDirection(deg) {
+      const dirs = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+      const idx = Math.round(deg / 45) % 8;
+      return dirs[idx];
+    }
+
+    function getHumidityDesc(hum) {
+      if (hum < 30) return 'Сухо';
+      if (hum <= 60) return 'Комфортно';
+      if (hum <= 80) return 'Повышенная';
+      return 'Высокая';
+    }
+
+    function getUvDesc(uv) {
+      if (uv < 3) return 'Низкий';
+      if (uv < 6) return 'Умеренный';
+      if (uv < 8) return 'Высокий';
+      if (uv < 11) return 'Очень высокий';
+      return 'Экстремальный';
+    }
+
+    function formatTemp(val) {
+      const r = Math.round(val);
+      return r > 0 ? `+${r}°` : `${r}°`;
+    }
+
+    async function fetchWeatherForCity(city, forceNetwork = false) {
+      const key = getCityKey(city);
+      const cachedEntry = state.weatherCache[key];
+
+      if (cachedEntry && !forceNetwork) {
+        renderWeather(city, cachedEntry.data, cachedEntry.updatedAt, !navigator.onLine);
+      }
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}` +
+        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m` +
+        `&hourly=temperature_2m,weather_code` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max` +
+        `&wind_speed_unit=ms&timezone=auto&forecast_days=7`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Ошибка сети');
+        const data = await res.json();
+
+        if (data.timezone && city.timezone !== data.timezone) {
+          city.timezone = data.timezone;
+          state.activeCity = city;
+          const savedIdx = state.savedCities.findIndex(c => getCityKey(c) === key);
+          if (savedIdx !== -1) state.savedCities[savedIdx].timezone = data.timezone;
+        }
+
+        const nowStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) +
+          ', ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+
+        state.weatherCache[key] = {
+          data,
+          updatedAt: nowStr
+        };
+        saveState();
+        renderWeather(city, data, nowStr, false);
+      } catch (err) {
+        if (cachedEntry) {
+          renderWeather(city, cachedEntry.data, cachedEntry.updatedAt, true);
+        } else {
+          document.getElementById('offline-banner').style.display = 'block';
+          document.getElementById('offline-banner').textContent = 'Нет сети и нет сохранённых данных для этого города';
+        }
+      }
+    }
+
+    function renderWeather(city, data, updatedAt, isOffline) {
+      const banner = document.getElementById('offline-banner');
+      banner.style.display = isOffline ? 'block' : 'none';
+      if (isOffline) {
+        banner.textContent = 'Нет сети • показаны сохранённые данные';
+      }
+
+      document.getElementById('cur-city').textContent = city.name;
+      const regionParts = [city.admin1, city.country].filter(Boolean);
+      document.getElementById('cur-region').textContent = regionParts.join(', ') || 'Координаты: ' + city.latitude.toFixed(2) + ', ' + city.longitude.toFixed(2);
+
+      updateSaveButton();
+
+      const cur = data.current;
+      const wmo = getWmoInfo(cur.weather_code);
+
+      document.getElementById('cur-emoji').textContent = wmo.emoji;
+      document.getElementById('cur-temp').textContent = formatTemp(cur.temperature_2m);
+      document.getElementById('cur-desc').textContent = wmo.text;
+      document.getElementById('cur-feels').textContent = `Ощущается как ${formatTemp(cur.apparent_temperature)}`;
+
+      document.getElementById('cur-wind').textContent = `${cur.wind_speed_10m.toFixed(1)} м/с`;
+      document.getElementById('cur-wind-dir').textContent = `Направление: ${getWindDirection(cur.wind_direction_10m)}`;
+
+      document.getElementById('cur-humidity').textContent = `${Math.round(cur.relative_humidity_2m)}%`;
+      document.getElementById('cur-humidity-desc').textContent = getHumidityDesc(cur.relative_humidity_2m);
+
+      const pressureMm = Math.round(cur.surface_pressure * 0.750062);
+      document.getElementById('cur-pressure').textContent = `${pressureMm} мм`;
+
+      const uvMax = data.daily.uv_index_max?.[0] ?? 0;
+      document.getElementById('cur-uv').textContent = uvMax.toFixed(1);
+      document.getElementById('cur-uv-desc').textContent = getUvDesc(uvMax);
+
+      const sunriseRaw = data.daily.sunrise?.[0] || '';
+      const sunsetRaw = data.daily.sunset?.[0] || '';
+      document.getElementById('cur-sunrise').textContent = `🌅 ${sunriseRaw.slice(11, 16) || '--:--'}`;
+      document.getElementById('cur-sunset').textContent = `🌇 ${sunsetRaw.slice(11, 16) || '--:--'}`;
+
+      renderHourly(data, city.timezone || data.timezone);
+      renderDaily(data);
+
+      document.getElementById('last-updated').textContent = `Обновлено: ${updatedAt}`;
+      updateClocks();
+    }
+
+    function renderHourly(data, cityTz) {
+      const container = document.getElementById('hourly-list');
+      container.innerHTML = '';
+
+      const times = data.hourly.time;
+      const temps = data.hourly.temperature_2m;
+      const codes = data.hourly.weather_code;
+
+      const currentIsoPrefix = data.current.time.slice(0, 13);
+      let startIndex = times.findIndex(t => t.startsWith(currentIsoPrefix));
+      if (startIndex === -1) startIndex = 0;
+
+      const utcOffsetSeconds = data.utc_offset_seconds || 0;
+      const primaryTz = state.primaryTz;
+      const pLabel = TZ_SHORT_LABELS[primaryTz] || 'Осн.';
+
+      for (let i = startIndex; i < Math.min(startIndex + 24, times.length); i++) {
+        const localTimeStr = times[i].slice(11, 16);
+        const wmo = getWmoInfo(codes[i]);
+        const tempStr = formatTemp(temps[i]);
+
+        let timeHtml = `<div class="primary-t">${localTimeStr}</div>`;
+        if (primaryTz !== 'local' && primaryTz !== cityTz) {
+          const [datePart, timePart] = times[i].split('T');
+          const utcMs = Date.parse(`${datePart}T${timePart}:00Z`) - (utcOffsetSeconds * 1000);
+          const pTimeObj = getTimeInZone(new Date(utcMs), primaryTz);
+          const pTimeShort = pTimeObj.str.slice(0, 5);
+
+          if (pTimeShort !== localTimeStr) {
+            timeHtml = `
+              <div class="primary-t">${pLabel} ${pTimeShort}</div>
+              <div>Местное: ${localTimeStr}</div>
+            `;
+          }
+        }
+
+        const card = document.createElement('div');
+        card.className = 'hour-card';
+        card.innerHTML = `
+          <div class="hour-times">${timeHtml}</div>
+          <div class="hour-emoji">${wmo.emoji}</div>
+          <div class="hour-temp">${tempStr}</div>
+          <div class="hour-desc">${wmo.text}</div>
+        `;
+        container.appendChild(card);
+      }
+    }
+
+    function renderDaily(data) {
+      const container = document.getElementById('daily-list');
+      container.innerHTML = '';
+
+      const days = data.daily.time;
+      const codes = data.daily.weather_code;
+      const maxTemps = data.daily.temperature_2m_max;
+      const minTemps = data.daily.temperature_2m_min;
+
+      const weekDaysShort = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      const monthsShort = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+      for (let i = 0; i < days.length; i++) {
+        const [y, m, d] = days[i].split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        const wd = weekDaysShort[dateObj.getDay()];
+        const dateFormatted = `${d} ${monthsShort[m - 1]}`;
+
+        let dayTitle = wd;
+        if (i === 0) dayTitle = `Сегодня, ${wd}`;
+        else if (i === 1) dayTitle = `Завтра, ${wd}`;
+
+        const wmo = getWmoInfo(codes[i]);
+        const dayT = formatTemp(maxTemps[i]);
+        const nightT = formatTemp(minTemps[i]);
+
+        const row = document.createElement('div');
+        row.className = 'day-row';
+        row.innerHTML = `
+          <div class="day-date-col">
+            <div class="day-name">${dayTitle}</div>
+            <div class="day-subdate">${dateFormatted}</div>
+          </div>
+          <div class="day-cond-col">
+            <span class="day-emoji">${wmo.emoji}</span>
+            <span class="day-desc">${wmo.text}</span>
+          </div>
+          <div class="day-temp-col">
+            ${dayT} / <span class="night">${nightT}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      }
+    }
+
+    function isCitySaved(city) {
+      if (!city) return false;
+      const key = getCityKey(city);
+      return state.savedCities.some(c => getCityKey(c) === key);
+    }
+
+    function updateSaveButton() {
+      const btn = document.getElementById('btn-save');
+      if (isCitySaved(state.activeCity)) {
+        btn.textContent = '★ В сохранённых';
+        btn.classList.add('saved');
+      } else {
+        btn.textContent = '☆ Сохранить';
+        btn.classList.remove('saved');
+      }
+    }
+
+    function toggleSaveCurrentCity() {
+      if (!state.activeCity) return;
+      const key = getCityKey(state.activeCity);
+      const idx = state.savedCities.findIndex(c => getCityKey(c) === key);
+
+      if (idx === -1) {
+        state.savedCities.push(state.activeCity);
+      } else {
+        state.savedCities.splice(idx, 1);
+      }
+      saveState();
+      updateSaveButton();
+      renderSavedCitiesList();
+    }
+
+    let searchTimeout = null;
+    function handleCitySearch(query, resultsContainerId, isOnboarding = false) {
+      clearTimeout(searchTimeout);
+      const container = document.getElementById(resultsContainerId);
+      const trimmed = query.trim();
+
+      if (trimmed.length < 2) {
+        container.innerHTML = '';
+        return;
+      }
+
+      searchTimeout = setTimeout(async () => {
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: 13px;">Поиск...</div>';
+        try {
+          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=ru&format=json`;
+          const res = await fetch(url);
+          const data = await res.json();
+
+          if (!data.results || data.results.length === 0) {
+            container.innerHTML = '<div style="color: var(--text-muted); font-size: 13px;">Ничего не найдено</div>';
+            return;
+          }
+
+          container.innerHTML = '';
+          data.results.forEach(item => {
+            const sub = [item.admin1, item.country].filter(Boolean).join(', ');
+            const el = document.createElement('div');
+            el.className = 'city-item';
+            el.innerHTML = `
+              <div class="city-item-info">
+                <div class="city-item-title">${item.name}</div>
+                <div class="city-item-sub">${sub}</div>
+              </div>
+              <div style="color: var(--accent); font-size: 13px; font-weight: 600;">Выбрать</div>
+            `;
+            el.addEventListener('click', () => {
+              selectCity({
+                name: item.name,
+                admin1: item.admin1 || '',
+                country: item.country || '',
+                latitude: item.latitude,
+                longitude: item.longitude,
+                timezone: item.timezone || ''
+              }, isOnboarding);
+            });
+            container.appendChild(el);
+          });
+        } catch (e) {
+          container.innerHTML = '<div style="color: #f87171; font-size: 13px;">Ошибка поиска. Проверьте подключение к интернету.</div>';
+        }
+      }, 350);
+    }
+
+    function selectCity(city, autoSave = false) {
+      state.activeCity = city;
+      if (autoSave && !isCitySaved(city)) {
+        state.savedCities.push(city);
+      }
+      saveState();
+
+      document.getElementById('onboarding-input').value = '';
+      document.getElementById('onboarding-results').innerHTML = '';
+      document.getElementById('city-search-input').value = '';
+      document.getElementById('city-search-results').innerHTML = '';
+
+      switchView('forecast');
+      fetchWeatherForCity(city);
+    }
+
+    function renderSavedCitiesList() {
+      const container = document.getElementById('saved-cities-list');
+      if (state.savedCities.length === 0) {
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: 13px;">Список сохранённых городов пуст</div>';
+        return;
+      }
+
+      container.innerHTML = '';
+      state.savedCities.forEach((city, index) => {
+        const sub = [city.admin1, city.country].filter(Boolean).join(', ');
+        const isCurrent = state.activeCity && getCityKey(state.activeCity) === getCityKey(city);
+
+        const el = document.createElement('div');
+        el.className = 'city-item';
+        el.innerHTML = `
+          <div class="city-item-info">
+            <div class="city-item-title">${city.name} ${isCurrent ? '•' : ''}</div>
+            <div class="city-item-sub">${sub}</div>
+          </div>
+          <button class="del-btn" data-idx="${index}">Удалить</button>
+        `;
+
+        el.addEventListener('click', (e) => {
+          if (e.target.classList.contains('del-btn')) return;
+          selectCity(city, false);
+        });
+
+        el.querySelector('.del-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.savedCities.splice(index, 1);
+          saveState();
+          updateSaveButton();
+          renderSavedCitiesList();
+        });
+
+        container.appendChild(el);
+      });
+    }
+
+    function switchView(viewName) {
+      const onboarding = document.getElementById('onboarding-view');
+      const forecast = document.getElementById('forecast-view');
+      const cities = document.getElementById('cities-view');
+      const tabs = document.querySelectorAll('.tab-btn');
+
+      onboarding.classList.add('hidden');
+      forecast.classList.add('hidden');
+      cities.classList.add('hidden');
+
+      tabs.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === viewName);
+      });
+
+      if (viewName === 'onboarding') {
+        onboarding.classList.remove('hidden');
+      } else if (viewName === 'forecast') {
+        state.currentTab = 'forecast';
+        forecast.classList.remove('hidden');
+      } else if (viewName === 'cities') {
+        state.currentTab = 'cities';
+        cities.classList.remove('hidden');
+        renderSavedCitiesList();
+      }
+    }
+
+    function init() {
+      loadState();
+
+      const tzSelect = document.getElementById('tz-select');
+      tzSelect.value = state.primaryTz;
+      tzSelect.addEventListener('change', (e) => {
+        state.primaryTz = e.target.value;
+        saveState();
+        updateClocks();
+        if (state.activeCity) {
+          const cached = state.weatherCache[getCityKey(state.activeCity)];
+          if (cached) {
+            renderWeather(state.activeCity, cached.data, cached.updatedAt, !navigator.onLine);
+          }
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.activeCity) {
+            switchView('onboarding');
+            return;
+          }
+          switchView(btn.dataset.tab);
+        });
+      });
+
+      document.getElementById('btn-save').addEventListener('click', toggleSaveCurrentCity);
+      document.getElementById('btn-refresh').addEventListener('click', () => {
+        if (state.activeCity) fetchWeatherForCity(state.activeCity, true);
+      });
+
+      document.getElementById('onboarding-input').addEventListener('input', (e) => {
+        handleCitySearch(e.target.value, 'onboarding-results', true);
+      });
+      document.getElementById('city-search-input').addEventListener('input', (e) => {
+        handleCitySearch(e.target.value, 'city-search-results', false);
+      });
+
+      window.addEventListener('online', () => {
+        if (state.activeCity) fetchWeatherForCity(state.activeCity, true);
+      });
+      window.addEventListener('offline', () => {
+        const banner = document.getElementById('offline-banner');
+        banner.style.display = 'block';
+        banner.textContent = 'Нет сети • показаны сохранённые данные';
+      });
+
+      updateClocks();
+      setInterval(updateClocks, 1000);
+
+      if (!state.activeCity) {
+        switchView('onboarding');
+      } else {
+        switchView('forecast');
+        fetchWeatherForCity(state.activeCity);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
